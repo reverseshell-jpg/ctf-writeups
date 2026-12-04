@@ -2,73 +2,73 @@
 
 Category: Web exploit
 
-Difficult: Gold-III
+Difficulty: Gold-III
 
-Exploit chains: XSS + Jail Escape + Cookie Theft
+Exploit chain: XSS + Jail Escape + Cookie Theft
 
 ------
 ## Analysis
 ### app.py
-`TOKENS`: biến toàn cục, dạng dict lưu trữ dạng key - value
+`TOKENS`: a global variable, a dict storing key–value pairs
 `current_sid`:
-  + Lấy ra giá trị sid trong cookie
-  + nếu không có trả về sid giá trị ngẫu nhiên
+  + Gets the `sid` value from the cookie
+  + If there isn't one, returns a random `sid` value
 `attach_sid`:
-  + Trả về header set-cookie với value là sid trong response
+  + Returns a `Set-Cookie` header with the `sid` value in the response
 `widget_for_sid`:
-  + kiểm tra xem tên file, sid được truyền vào có phải là property của WIDGETS không
+  + Checks whether the given filename/sid pair is actually a property of `WIDGETS`
 `/export`:
-  + gọi hàm `current_sid` gán vào sid
-  + lấy giá trị trong header `X-Card-Token` đặt vào biến token 
-  + Tìm giá trị của key token trong `TOKENS` và so sánh với sid, nếu khác sẽ báo bad token
-  + Kiểm tra xem giá trị của request header `Content-Type` có phải là `application/javascript` không
-  + Lấy hết toàn bộ data trong phần body(dạng raw) lưu vào 1 file .js tên random
-  + Lưu vào WIDGETS(key-value) với key là tên file js còn value là sid 
-  + Response trả về tên file js đồng thời gọi hàm `attach_sid`
+  + Calls `current_sid` and assigns the result to `sid`
+  + Takes the value of the `X-Card-Token` header and stores it in `token`
+  + Looks up the value for key `token` in `TOKENS` and compares it to `sid`; if they differ, returns "bad token"
+  + Checks whether the request's `Content-Type` header is `application/javascript`
+  + Reads the entire raw request body and saves it to a randomly named `.js` file
+  + Stores it in `WIDGETS` (key–value) with the key being the js filename and the value being `sid`
+  + Responds with the js filename and also calls `attach_sid`
 `/preview`:
-  + gọi hàm `current_sid` gán vào sid 
-  + tạo random token
-  + lưu key là token và value là sid trong `TOKENS`
-  + response là render preview.html trong đó có trả về chuỗi token(trong preview.html có thẻ <script> tạo property CARD_TOKEN thuộc object window với giá trị là token)
-  + Gán thêm header [Content-Security-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy)
-  + Từ  /preview, XMLHttpRequest(AJAX), WebSocket, fetch(), <a ping>hoặc EventSource chỉ cho fetch tới same-origin
+  + Calls `current_sid` and assigns the result to `sid`
+  + Generates a random token
+  + Stores key = token, value = sid in `TOKENS`
+  + Responds by rendering `preview.html`, which returns the token string (inside `preview.html` there's a `<script>` tag that creates a `CARD_TOKEN` property on the `window` object, set to the token value)
+  + Also sets a [Content-Security-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy) header
+  + From `/preview`, XMLHttpRequest (AJAX), WebSocket, `fetch()`, `<a ping>`, and EventSource are allowed to reach only the same origin
 `/review`:
-  + gọi hàm `current_id` gán vào sid
-  + lấy giá trị từ param `widget` gán vào widget_name
-  + kiểm tra xem tên file có hợp lệ
-  + widget_for_sid để kiểm tra xem file mà user input có sở hữu hợp lệ không
-  + tạo response bằng cách render review.html (trong review.html dùng thẻ <script> với thuộc tính src để mở file js)
-  + gán thêm header [Content-Security-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy)
-  + Từ /review, XMLHttpRequest, WebSocket, fetch(), <a ping> được gửi request tới bất kỳ url nào trừ data: blob: filesystem: schemes
+  + Calls `current_sid` and assigns the result to `sid`
+  + Takes the value of the `widget` parameter and assigns it to `widget_name`
+  + Checks whether the filename is valid
+  + Uses `widget_for_sid` to check whether the file the user submitted actually belongs to them
+  + Builds the response by rendering `review.html` (inside `review.html`, a `<script>` tag with a `src` attribute opens the js file)
+  + Also sets a [Content-Security-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy) header
+  + From `/review`, XMLHttpRequest, WebSocket, `fetch()`, and `<a ping>` can send requests to any URL except the `data:`, `blob:`, and `filesystem:` schemes
 `/report`:
-  + nhận giá trị truyền vào kiểm tra xem có bắt đầu bằng `http://` hoặc `https://` không
-  + sẽ để bot(bot.py) nhận giá trị url
+  + Takes an input value and checks whether it starts with `http://` or `https://`
+  + Passes it to the bot (`bot.py`) as the URL value
 ### bot.py
-  + lưu giá trị của flag vào FLAG
-  + khởi tạo bot webdriver.Chrome
-  + cho bot get tới http://localhost:5000/review => load origin là `http://localhost:5000`
-  + thêm cookie vào bot, gán giá trị FLAG vào cookie, cookie chỉ có giá trị ở path /review có nghĩa là chỉ khi bot truy cập vào http://localhost:5000/review mới có cookie
-  + sau đó bot truy cập url do người dùng truyền vào /report trong app.py
+  + Stores the flag value in `FLAG`
+  + Initializes a `webdriver.Chrome` bot
+  + Has the bot navigate to `http://localhost:5000/review` → loads origin `http://localhost:5000`
+  + Adds a cookie to the bot, setting the `FLAG` value as the cookie value; the cookie's path is restricted to `/review`, meaning it is only sent when the bot visits `http://localhost:5000/review`
+  + The bot then visits the URL supplied by the user via `/report` in `app.py`
 ### preview.html
-  + tạo property CARD_TOKEN thuộc object window với giá trị là token
-  + lắng nghe [postMessage](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage) từ trang có origin là null
-  + đưa vào hàm run() để kiểm tra xem data nhận được có chứa từ trong black list không, nếu không thì dùng Function + with(jail) để thực thi code
+  + Creates a `CARD_TOKEN` property on the `window` object, set to the token value
+  + Listens for [postMessage](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage) from pages whose origin is `null`
+  + Passes the received data into a `run()` function, which checks it against a blacklist of words; if none are found, it executes the code using `Function` + `with(jail)`
 ## Vulnerability hunting
-  + dễ thấy: để lấy được flag -> đọc cookie của bot -> bot truy cập vào /review. Tuy nhiên để đọc được cookie khi bot truy cập vào review cần thực thi được mã js và gửi tới server của attacker
-  + vậy cần tìm điểm có thể chạy được js trong hệ thống -> /review (vì <script> với thuộc tính src mở file js sẽ thực thi câu lệnh js bên trong) -> cần phải upload file js - /export -> Tuy nhiên để upload được file js phải sở hữu 1 property trong TOKENS
-  + để có được property trong TOKENS cần truy cập /preview vì nó sẽ trả về token trong response và sid sẽ có trong header set-cookie(browser sẽ ghi nhớ cookie, giá trị và tự động thêm trong cách request tiếp theo)
-  + Nói thêm:
-    + nếu mọi người truy cập vào /preview để lấy giá trị token trong response rồi upload file js thì dù bạn có thành công bot cũng không thể truy cập qua /review và thực thi file js vì không có sid của bạn
-    + nếu mọi người truy cập vào /preview để lấy giá trị token trong response rồi setup 1 file html trên server để lừa bot thực hiện upload với token lấy thì cũng không được vì trong các broswer hiện đại cookie là 1 trong những [header bị cấm thay đổi trong quá trình yêu cầu](https://developer.mozilla.org/en-US/docs/Glossary/Forbidden_request_header) 
-  + sau khi truy cập /preview làm thế nào để thực thi và truy cập các, xem lại preview.html có thể thấy /preview có lắng nghe [window.postMessage](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage) và thực thi data
-  + Để postMessage cần dùng window.open() để load trang mới -> cần thực thi được js
-  + để khởi attack cần có điểm khởi đầu thực js -> tự host 1 file html set content-type: text/html để driver.get(url) truy cập và thực thi mã js
-  + Tiếp theo để giải quyết các hạn chế trong /preview.html cần nghiên cứu các [giá trị thuộc tính sandbox của iframe](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe)
-  + chúng ta cần sử dụng 3 thuộc tính của sandbox là: allow-script(Cho phép trang web thực hiện các script), allow-popups(cho phép mở cửa sổ mới), allow-popups-to-escape-sandbox(mở một ngữ cảnh duyệt web mới mà không buộc áp dụng các biện pháp bảo mật cho tài liệu đó - nếu không cửa số mới sẽ thừa hưởng từ cha bao gồm của origin)
-  + tuy nhiên trong data truyền vào /preview.html có filter các từ nhạy cảm như: script, window, onload .v.v.v, chúng ta có thể sử dụng function [unescape](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/unescape)(tuy nhiên hàm này chỉ có thể sử dụng ở trong các broswer, không có trong js truyền thống)
-  + Tiếp theo chỉ cần chút kiến thức về lập trình js để viết đoạn script truy cập từ /preview -> lấy token trong CARD_TOKEN trong trang đã load -> upload file trong /export -> truy cập vào /review để có cookie và kích hoạt file js đã upload -> đọc cookie về gửi về phía server
+  + It's fairly obvious: to get the flag → read the bot's cookie → the bot visits `/review`. But to read the cookie when the bot visits `/review`, we need to execute JS and send it out to an attacker-controlled server
+  + So we need to find a place in the app where JS can run → `/review` (since a `<script>` tag with a `src` attribute pointing to a js file will execute the JS inside it) → which requires uploading a js file via `/export` → but to upload a js file, you must own a property in `TOKENS`
+  + To get a property in `TOKENS`, you need to hit `/preview`, since it returns the token in its response, and `sid` will be set via the `Set-Cookie` header (the browser remembers the cookie and automatically attaches it on subsequent requests)
+  + A couple of notes:
+    + If you simply visit `/preview` to grab the token from the response and then upload a js file, even if that succeeds, the bot still can't reach it through `/review` and execute the js file, because it doesn't have your `sid`
+    + If you visit `/preview` to grab the token and then set up an html page on your own server to trick the bot into uploading with that token, that also won't work, because in modern browsers cookies are one of the [forbidden request headers that can't be modified during a request](https://developer.mozilla.org/en-US/docs/Glossary/Forbidden_request_header)
+  + So after visiting `/preview`, how do we execute code and access things? Looking back at `preview.html`, we see that `/preview` listens for [window.postMessage](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage) and executes the received data
+  + To send a postMessage, we need `window.open()` to load a new page → which requires us to already be able to execute JS
+  + To kick off the attack, we need a starting point capable of running JS → so we host our own html file with `Content-Type: text/html`, so that when the driver does `driver.get(url)`, it loads and executes our JS
+  + Next, to work around the restrictions in `/preview.html`, we need to study the [sandbox attribute values of `<iframe>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe)
+  + We need to use three sandbox attributes: `allow-scripts` (lets the page run scripts), `allow-popups` (lets it open new windows), `allow-popups-to-escape-sandbox` (lets the new browsing context open without inheriting the sandbox's security restrictions) — and we must NOT use `allow-same-origin`, because that would make the origin no longer `null`
+  + However, the data sent to `/preview.html` is filtered for sensitive words like `script`, `window`, `onload`, etc. We can get around this using the [`unescape`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/unescape) function (note: this function only exists in browsers, not in standard JS engines)
+  + After that, it just takes a bit of JS knowledge to write a script that: from `/preview` → grabs the token from `CARD_TOKEN` on the loaded page → uploads a file via `/export` → visits `/review` so the cookie is attached and the uploaded js file runs → reads the cookie and sends it back to our server
 ## Exploit
-  + Mọi người có thể tham khảo setup server của tôi:
+  + Here's the server setup I used as reference:
 ```
 import flask
 app = flask.Flask(__name__)
@@ -88,10 +88,8 @@ def index():
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=4444)
 ```
-  + chạy đoạn python, dùng cloudflare tunnel/ngrok để tạo public ip
-  + gửi tới /report với url độc hại
-  + lấy flag
+  + Run the Python script, use Cloudflare Tunnel / ngrok to expose a public URL
+  + Submit it to `/report` with the malicious URL
+  + Grab the flag
 
     <img width="1919" height="790" alt="screenshot_blurred" src="https://github.com/user-attachments/assets/14791115-6dbf-4b62-a1ca-b4399a0dd799" />
-
-
