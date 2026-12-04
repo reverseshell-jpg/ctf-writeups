@@ -92,4 +92,6 @@ if __name__ == '__main__':
   + gửi tới /report với url độc hại
   + lấy flag
 
-    
+    <img width="1919" height="790" alt="screenshot_blurred" src="https://github.com/user-attachments/assets/14791115-6dbf-4b62-a1ca-b4399a0dd799" />
+
+
