@@ -16,6 +16,7 @@ Collection of Capture The Flag writeups from DreamHack and TryHackMe.
 | [Style-Board](./dreamhack/Style-Board) | Web Exploit | Logic flaw in admin session |
 | [log-in-silver-1](./dreamhack/log-in-silver-1) | Web Exploit | |
 | [admin-only](./dreamhack/admin-only) | Web Exploit | |
+| [Pulse Card](https://github.com/reverseshell-jpg/ctf-writeups/blob/main/dreamhack/Pulse%20Card/Readme.md) | Web Exploit | |
 
 ## TryHackMe
 
