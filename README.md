@@ -17,6 +17,7 @@ Collection of Capture The Flag writeups from DreamHack and TryHackMe.
 | [log-in-silver-1](./dreamhack/log-in-silver-1) | Web Exploit | |
 | [admin-only](./dreamhack/admin-only) | Web Exploit | |
 | [Pulse Card](https://github.com/reverseshell-jpg/ctf-writeups/blob/main/dreamhack/Pulse%20Card/Readme.md) | Web Exploit | |
+| [Stylish Color](https://github.com/reverseshell-jpg/ctf-writeups/tree/main/dreamhack/Stylish%20Color) | Web Exploit | |
 
 ## TryHackMe
 
