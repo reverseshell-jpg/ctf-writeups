@@ -30,4 +30,10 @@ Collection of Capture The Flag writeups from DreamHack and TryHackMe.
 | [athena](./tryhackme/athena) | |
 | [Prioritise](./tryhackme/Prioritise) | |
 
+## HackTheBox
+
+| Challenge | Notes |
+|-----------|-------|
+| [Offlinea](https://github.com/reverseshell-jpg/Hack-The-Box-Offline/) | |
+
 ---
