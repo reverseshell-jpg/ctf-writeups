@@ -35,5 +35,6 @@ Collection of Capture The Flag writeups from DreamHack and TryHackMe.
 | Challenge | Notes |
 |-----------|-------|
 | [Offlinea](https://github.com/reverseshell-jpg/Hack-The-Box-Offline/) | |
+| [XO XO Exploit](https://github.com/reverseshell-jpg/XO-XO-Exploit/tree/main) | |
 
 ---
